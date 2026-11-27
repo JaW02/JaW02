@@ -123,10 +123,23 @@
     $('garmentName').value = g.name;
     $('garmentIntent').value = g.intent || 'regular';
     $('garmentStretch').value = g.stretch || 0;
+    renderDrape();
     $('specUnits').textContent = `(${unit()})`;
     renderSizeChips();
     renderSpecTable();
     renderGarmentPhotoBox();
+  }
+
+  function renderDrape() {
+    const g = garment();
+    const d = g.drape == null ? 0.5 : g.drape;
+    const P = E.DRAPE_PRESETS;
+    const near = P.reduce((a, b) => (Math.abs(b.value - d) < Math.abs(a.value - d) ? b : a));
+    $('drapePresets').innerHTML = P.map(
+      (p) => `<button data-drape="${p.value}" class="${Math.abs(p.value - d) < 0.03 ? 'active' : ''}" title="${esc(p.examples)}">${esc(p.label)}</button>`
+    ).join('');
+    $('garmentDrape').value = d;
+    $('drapeName').textContent = `— ${Math.abs(near.value - d) < 0.03 ? '' : 'close to '}${near.label.toLowerCase()}: ${near.examples}`;
   }
 
   function renderSizeChips() {
@@ -260,7 +273,7 @@
         vector: showVec,
         photo,
         fill: '#5B4F4B',
-        fillOpacity: photo ? 0.15 : 0.62,
+        fillOpacity: photo ? 0.15 : 0.86,
         stroke: '#2A2220',
         showLines: showVec,
       },
@@ -298,7 +311,7 @@
         const col = SIZE_COLORS[i % SIZE_COLORS.length];
         const geom = E.buildGarment(B, g, s);
         const sel = s === state.size;
-        layers.push({ geom, fill: sel ? col : 'none', fillOpacity: 0.12, stroke: col, strokeWidth: sel ? 0.55 : 0.3, dash: sel ? null : '1.2 0.8', details: false, order: sel ? 1 : 0 });
+        layers.push({ geom, fill: sel ? col : 'none', fillOpacity: 0.12, stroke: col, strokeWidth: sel ? 0.55 : 0.3, dash: sel ? null : '1.2 0.8', details: sel, order: sel ? 1 : 0 });
         scene.legend.push({ color: col, label: `${s}${s === rec ? '  ★ best fit' : ''}`, dash: sel ? null : '1.2 0.8', bold: sel });
       });
       layers.sort((a, b2) => a.order - b2.order);
@@ -772,6 +785,20 @@
       save();
       renderStage();
     };
+    $('garmentDrape').oninput = (e) => {
+      garment().drape = parseFloat(e.target.value);
+      save();
+      renderDrape();
+      renderStage();
+    };
+    $('drapePresets').addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      garment().drape = parseFloat(btn.dataset.drape);
+      save();
+      renderDrape();
+      renderStage();
+    });
     $('garmentStretch').oninput = (e) => {
       garment().stretch = Math.max(0, parseFloat(e.target.value) || 0);
       save();
@@ -779,7 +806,7 @@
     };
     const newGarment = (type) => {
       const sizes = ['XS', 'S', 'M', 'L', 'XL'];
-      const g = { id: uid('g'), name: type === 'pants' ? 'New bottoms' : 'New top', type, intent: 'regular', stretch: 0, sizes, spec: {}, photo: null };
+      const g = { id: uid('g'), name: type === 'pants' ? 'New bottoms' : 'New top', type, intent: 'regular', stretch: 0, drape: 0.5, sizes, spec: {}, photo: null };
       // Start from the matching sample's grading so the drawing isn't empty.
       const base = window.FitSamples.garments.find((x) => x.type === type && x.intent === 'regular');
       for (const p of E.POMS[type]) {

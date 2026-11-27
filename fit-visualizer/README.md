@@ -13,8 +13,9 @@ up or share it with the team.
 | | |
 |---|---|
 | **Body profiles** | Height, chest/bust, waist, hip, shoulder, neck, arm, upper arm, wrist, inseam, thigh, knee, calf, ankle. Blank fields are estimated from height. Womenswear and menswear proportion blocks. |
-| **Mannequin** | Human-like figure drawn from the measurements: muscle contours, hands, feet, head with optional face and hair, and volume shading. Choose a skin tone per body, or a matte white or stone grey mannequin finish. **Show → Body only** hides the garment. |
+| **Mannequin** | Human-like figure drawn from the measurements: muscle contours, hands, feet, head with optional face and hair, with 3D lighting (rounded limbs, highlights, arm and floor shadows). Garments get softer lighting to match. Choose a skin tone per body, or a matte white or stone grey mannequin finish. **Show → Body only** hides the garment. |
 | **Garment grading** | Tops (tees, shirts, hoodies, jackets, dresses-as-long-tops) and bottoms (trousers, jeans, shorts). Enter or paste your spec sheet (½ = flat width). Add, rename or remove sizes; "+ Size" continues the last grade step. |
+| **Fabric drape** | Per garment: presets (Fluid, Soft, Medium, Crisp) plus a slider. Fluid fabric clings, falls straight from the bust/seat and forms soft folds with a wavy hem. Crisp fabric holds its cut shape and stands away from the body. Drape changes the drawing only, never the fit ratings. Too-tight areas show pull (drag) lines, and over-long sleeves bunch at the cuff. |
 | **Fit analysis** | Ease (garment circumference − body circumference) at chest, waist, hem, shoulder, armhole, bicep, sleeve opening, waistband, hip, thigh, knee, leg opening. Each is rated *too tight → fitted → regular → relaxed → oversized*. Fabric stretch % is taken into account. |
 | **Where things land** | Hem position (cropped, mid-hip, low hip, tunic…), sleeve length (short, elbow, ¾, wrist, covers hand), rise (high, mid, low), trouser length (cropped, ankle, break, stacks). |
 | **Size recommendation** | ★ marks the best size for each body for the garment's *intended fit* (slim / regular / relaxed / oversized). |
@@ -55,7 +56,7 @@ selected at the top.
 - The ease bands that decide fitted / regular / relaxed are in `BANDS` in
   `js/engine.js`. Tune them to your own block standards.
 - This is a fit-and-grading aid, not a cloth simulation. It doesn't model
-  drape, fabric weight, back views or pose. For photo-real try-on, the next step
+  true cloth physics: drape is an approximation from the drape setting, with no fabric weight simulation, back view or poses. For photo-real try-on, the next step
   would be to feed these measurements and photos into a 3D tool (CLO3D /
   Browzwear) or an image-based virtual try-on model.
 

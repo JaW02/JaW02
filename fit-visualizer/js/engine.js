@@ -334,11 +334,84 @@
 
   // ---------------------------------------------------------------- garments
   /** Visible half-width of a garment of circumference gC over a body section bC. */
-  function wornHalf(gC, bC, k) {
+  /**
+   * Visible half-width of a garment of circumference gC over a body section bC.
+   * drape: 0 = fluid (excess collapses towards the body, into folds),
+   *        1 = crisp (holds its cut shape and stands away from the body).
+   */
+  function wornHalf(gC, bC, k, drape) {
+    const d = isNum(drape) ? drape : 0.5;
+    const bodyH = halfWidth(bC, k) + 0.15;
     const ease = gC - bC;
-    if (ease <= 0) return halfWidth(bC, k) + 0.15;
-    const kg = k * (1 - 0.2 * Math.min(1, ease / 20)); // looser fabric hangs flatter
-    return halfWidth(gC, kg) + 0.15;
+    if (ease <= 0) return bodyH;
+    const cut = halfWidth(gC, k * (1 - 0.28 * Math.min(1, ease / 20))) + 0.15;
+    return bodyH + (cut - bodyH) * drapeFactor(d);
+  }
+  /** Share of the garment's excess width that stands away from the body. */
+  const drapeFactor = (d) => lerp(0.55, 1.08, d);
+
+  const DRAPE_PRESETS = [
+    { key: 'fluid', label: 'Fluid', examples: 'silk, viscose, chiffon, fine jersey', value: 0.1 },
+    { key: 'soft', label: 'Soft', examples: 'cotton jersey, modal, light knits', value: 0.35 },
+    { key: 'medium', label: 'Medium', examples: 'poplin, fleece, twill, sweatshirting', value: 0.6 },
+    { key: 'crisp', label: 'Crisp', examples: 'denim, canvas, taffeta, scuba', value: 0.88 },
+  ];
+  const garmentDrape = (g) => (isNum(g.drape) ? clamp(g.drape, 0, 1) : 0.5);
+
+  /** Deterministic pseudo-random 0..1 so folds don't jump between redraws. */
+  const jitter = (i, salt) => {
+    const v = Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453;
+    return v - Math.floor(v);
+  };
+
+  /**
+   * Vertical drape folds across a hem of half-width hw at hemY.
+   * Returns { folds, hemRun } where hemRun is the right half of the hem
+   * (corner → centre) with a gentle wave where the folds fall.
+   */
+  function hemFolds(hw, hemY, topY, excess, drape, salt) {
+    const spacing = lerp(4.5, 11, drape);
+    const n = clamp(Math.round(excess / spacing), 0, 7);
+    const folds = [];
+    const corner = { x: hw, y: hemY };
+    if (!n) return { folds, hemRun: [corner, { x: 0, y: hemY }] };
+    const span = hw * 1.6;
+    const sp = span / n;
+    const amp = lerp(1.1, 0.3, drape) * Math.min(1, n / 3);
+    const strength = clamp(excess / 18, 0.35, 1) * (1 - 0.35 * drape);
+    for (let i = 0; i < n; i++) {
+      const x = -hw * 0.8 + (i + 0.5) * sp;
+      const j = jitter(Math.abs(Math.round(x * 10)), salt);
+      const top = topY + j * (hemY - topY) * 0.35;
+      folds.push({
+        kind: 'fold',
+        strength,
+        pts: [
+          { x: x * lerp(0.72, 0.95, drape), y: top },
+          { x: x * lerp(0.86, 0.98, drape) + (j - 0.5) * 0.8, y: lerp(top, hemY, 0.55) },
+          { x, y: hemY + amp * 0.8 },
+        ],
+      });
+    }
+    const hemRun = [];
+    for (let k = 0; k <= 16; k++) {
+      const x = hw * (1 - k / 16);
+      const u = (x + hw * 0.8) / sp - 0.5;
+      const win = clamp((hw - Math.abs(x)) / (hw * 0.2), 0, 1);
+      hemRun.push({ x, y: hemY + amp * Math.cos(2 * Math.PI * u) * win });
+    }
+    return { folds, hemRun };
+  }
+
+  /** Horizontal strain (drag) lines across a span — shown where a garment is too tight. */
+  function strainLines(x0, x1, y0, n, sag) {
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const yy = y0 + i * 2.2;
+      const inset = (x1 - x0) * 0.08 * i;
+      out.push({ kind: 'strain', strength: 1 - i * 0.2, pts: [{ x: x0 + inset, y: yy - sag }, { x: (x0 + x1) / 2, y: yy + sag }, { x: x1 - inset, y: yy - sag }] });
+    }
+    return out;
   }
 
   function mirrorRuns(runs) {
@@ -402,6 +475,7 @@
     const neckW = isNum(s.neck) ? s.neck : B.neckHalf * 2 + 3;
     const neckDrop = isNum(s.neckDrop) ? s.neckDrop : 8;
     const length = isNum(s.length) ? s.length : 70;
+    const drape = garmentDrape(garment);
 
     const gArmYRaw = y.hps + armhole;
     const gArmY = Math.max(gArmYRaw, y.armpit - 0.5);
@@ -413,7 +487,17 @@
     if (waistC && y.waist > gArmY + 2 && y.waist < hemY - 2) gTable.push([y.waist, waistC]);
     gTable.push([hemY, hemC]);
     const gCircAt = (yy) => interp(gTable, yy);
-    const sideAt = (yy) => wornHalf(gCircAt(yy), B.circAt(yy), B.kAt(yy));
+    const rawSide = (yy) => wornHalf(gCircAt(yy), B.circAt(yy), B.kAt(yy), drape);
+    // Fluid fabric falls from its widest supported point (chest / bust) rather
+    // than holding a cut flare; crisp fabric keeps the cut shape.
+    const supportW = Math.max(rawSide(gArmY), rawSide(Math.min(y.chest + 2, hemY)));
+    const hang = clamp((1 - drape) * 1.25 - 0.1, 0, 1);
+    const sideAt = (yy) => {
+      const raw = rawSide(yy);
+      const bodyH = halfWidth(B.circAt(yy), B.kAt(yy)) + 0.35;
+      const fluid = Math.max(bodyH, Math.min(raw, supportW + 0.6));
+      return lerp(raw, fluid, hang);
+    };
 
     // Shoulder seam point
     const sh = (isNum(s.shoulder) ? s.shoulder : m.shoulder) / 2;
@@ -433,6 +517,15 @@
     const side = ys.map((yy) => ({ x: sideAt(yy), y: yy }));
     const hemHalf = side[side.length - 1].x;
 
+    // Drape folds: excess width at the hem (and any flare the fabric let go of)
+    // falls into folds — many soft ones for fluid fabric, a few for crisp.
+    const hemEase = hemC - B.circAt(hemY);
+    const flareLost = Math.max(0, rawSide(hemY) - hemHalf) * 2;
+    // loose fabric between chest and hem also drapes into folds
+    const excess = Math.max(0, hemEase, (chestC - m.chest) * 0.7) * 0.45 + flareLost * 1.5;
+    const hf = hemFolds(hemHalf, hemY, lerp(gArmY + 5, hemY - 14, drape), excess, drape, 1);
+    const creases = hf.folds;
+
     const neckline = [
       { x: 0, y: neckCY },
       { x: N.x * 0.5, y: lerp(neckCY, N.y, 0.15) },
@@ -440,7 +533,17 @@
       N,
     ];
     const armholeBody = [P, { x: lerp(A.x, P.x, 0.3), y: lerp(P.y, A.y, 0.62) }, A];
-    const rightRuns = [neckline, [N, P], armholeBody, side, [side[side.length - 1], { x: 0, y: hemY }]];
+    side[side.length - 1] = hf.hemRun[0];
+    // Over the shoulder the fabric follows the body; a dropped seam continues down the arm.
+    const shoulderRun = [N];
+    if (sh > B.acrX) {
+      shoulderRun.push({ x: lerp(N.x, B.acrX, 0.55), y: B.shoulderYAt(lerp(N.x, B.acrX, 0.55)) - 0.6 });
+      shoulderRun.push({ x: B.acrX, y: B.y.acr - 0.7 });
+      const extra = sh - B.acrX;
+      if (extra > 2) shoulderRun.push(B.walkOuterArm(extra * 0.5, 0.6));
+    }
+    shoulderRun.push(P);
+    const rightRuns = [neckline, shoulderRun, armholeBody, side, hf.hemRun];
     const bodyRuns = rightRuns.concat(mirrorRuns(rightRuns));
 
     // Sleeves
@@ -458,7 +561,10 @@
       const bicepW = Math.max(2 * halfWidth(bicepC, 0.85), B.armWidthAt(tB) + 0.6);
       const openW = Math.max(2 * halfWidth(openC, 0.85), B.armWidthAt(tEnd) + 0.4);
       const wTable = tEnd > tB + 0.5 ? [[tP, bicepW * 1.04], [tB, bicepW], [tEnd, openW]] : [[tP, bicepW * 1.04], [tEnd, Math.max(openW, bicepW * 0.98)]];
-      const wAt = (t) => Math.max(interp(wTable, t), B.armWidthAt(t) + 0.4);
+      const wAt = (t) => {
+        const arm = B.armWidthAt(t) + 0.4;
+        return Math.max(arm, arm + (interp(wTable, t) - arm) * drapeFactor(drape));
+      };
       const outer = [P];
       for (let t = tP + 2; t < tEnd; t += 3) outer.push(B.armPoint(t, wAt(t) / 2));
       const outerEnd = B.armPoint(tEnd, wAt(tEnd) / 2);
@@ -472,6 +578,17 @@
       const runs = [outer, [outerEnd, innerEnd], inner, [A, { x: lerp(A.x, P.x, 0.3), y: lerp(P.y, A.y, 0.62) }, P]];
       sleeves.push(runs, runs.map((r) => r.map((p) => ({ x: -p.x, y: p.y }))));
       sleeveInfo = { tP, tEnd, tB, tU, bicepC, openC };
+      // Sleeve longer than the arm bunches up above the cuff.
+      const extra = tEnd - B.armLength;
+      if (extra > 1) {
+        const nb = Math.min(4, Math.floor(extra / 2.2) + 1);
+        for (let j = 0; j < nb; j++) {
+          const t = tEnd - 2 - j * 2.6;
+          const w = wAt(t) / 2;
+          const arc = [B.armPoint(t, -w * 0.85), B.armPoint(t + 0.9 - drape * 0.5, 0), B.armPoint(t, w * 0.85)];
+          for (const sg of [1, -1]) creases.push({ kind: 'fold', strength: 0.8, pts: arc.map((p) => ({ x: sg * p.x, y: p.y })) });
+        }
+      }
       lines.push({ key: 'bicep', a: B.armPoint(tB, -wAt(tB) / 2), b: B.armPoint(tB, wAt(tB) / 2) });
     }
 
@@ -534,8 +651,32 @@
       penalty: hemY > lerp(y.crotch, y.knee, 0.6) && length < 85 ? 2 : 0,
     });
 
+    // Drag lines where the garment is too tight
+    const tightKeys = new Set(metrics.filter((mt) => mt.status === 'tight').map((mt) => mt.key));
+    if (tightKeys.has('chest')) {
+      const w = sideAt(chestY);
+      creases.push(...strainLines(-w * 0.8, w * 0.8, chestY - 1, 3, 0.9));
+    }
+    if (tightKeys.has('waist')) {
+      const w = sideAt(y.waist);
+      creases.push(...strainLines(-w * 0.75, w * 0.75, y.waist - 1, 2, 0.6));
+    }
+    if (tightKeys.has('hem')) {
+      for (const sg of [1, -1]) creases.push({ kind: 'strain', strength: 0.9, pts: [{ x: sg * hemHalf * 0.95, y: hemY - 1 }, { x: sg * hemHalf * 0.6, y: hemY - 6 }, { x: sg * hemHalf * 0.25, y: hemY - 9 }] });
+    }
+    if (tightKeys.has('bicep') && sleeveInfo) {
+      for (let i = 0; i < 2; i++) {
+        const t = sleeveInfo.tB - 1 + i * 2.2;
+        const w = B.armWidthAt(t) / 2;
+        const arc = [B.armPoint(t, -w * 0.8), B.armPoint(t - 0.6, 0), B.armPoint(t, w * 0.8)];
+        for (const sg of [1, -1]) creases.push({ kind: 'strain', strength: 0.9, pts: arc.map((p) => ({ x: sg * p.x, y: p.y })) });
+      }
+    }
+
     return {
       type: 'top',
+      creases,
+      drape,
       bodyRuns,
       sleeves,
       lines,
@@ -571,11 +712,23 @@
     const hemYG = crotchG + inseam;
     const hemDraw = Math.min(hemYG, H - 0.3);
 
-    const wbHalf = wornHalf(waistC, B.circAt(wbY), B.kAt(wbY));
-    const hipHalfG = wornHalf(hipC, B.circAt(hipYG), B.kAt(hipYG));
-    const legW = (gC, yy) => Math.max(halfWidth(gC, 0.8), B.legWidthAt(yy) / 2 + 0.3);
+    const drape = garmentDrape(garment);
+    const wbHalf = wornHalf(waistC, B.circAt(wbY), B.kAt(wbY), drape);
+    const hipHalfG = wornHalf(hipC, B.circAt(hipYG), B.kAt(hipYG), drape);
+    const legW = (gC, yy) => {
+      const bodyH = B.legWidthAt(yy) / 2 + 0.3;
+      return Math.max(bodyH, bodyH + (halfWidth(gC, 0.8) - bodyH) * drapeFactor(drape));
+    };
     const legTable = [[thighY, thighC], [kneeY, kneeC], [hemYG, openC]];
-    const legHalfAt = (yy) => legW(interp(legTable, yy), Math.min(yy, B.y.ankle));
+    const rawLeg = (yy) => legW(interp(legTable, yy), Math.min(yy, B.y.ankle));
+    // Fluid legs hang straight down from the thigh instead of holding a flare.
+    const legSupport = rawLeg(thighY);
+    const legHang = clamp((1 - drape) * 1.25 - 0.1, 0, 1);
+    const legHalfAt = (yy) => {
+      const raw = rawLeg(yy);
+      const bodyH = B.legWidthAt(Math.min(yy, B.y.ankle)) / 2 + 0.3;
+      return lerp(raw, Math.max(bodyH, Math.min(raw, legSupport + 0.4)), legHang);
+    };
     // Leg centre: follows the body's leg, but legs separate below the crotch
     // (a small gap that grows towards the hem) instead of overlapping.
     const cAt = (yy) => {
@@ -609,6 +762,24 @@
         const cc = cAt(yy);
         const hw = legHalfAt(yy);
         details.push({ a: { x: cc - hw, y: yy }, b: { x: cc + hw, y: yy } }, { a: { x: -cc + hw, y: yy }, b: { x: -cc - hw, y: yy } });
+      }
+    }
+
+    // Drape folds down each leg
+    const creases = [];
+    const ankleRef = Math.min(hemYG, y.ankle);
+    const legExcess = Math.max(0, (rawLeg(hemDraw) - B.legWidthAt(ankleRef) / 2) * 2) * 0.9 + Math.max(0, rawLeg(hemDraw) - legHalfAt(hemDraw)) * 2;
+    const nLeg = clamp(Math.round(legExcess / lerp(4, 12, drape)), 0, 3);
+    for (let i = 0; i < nLeg; i++) {
+      const fx = (i + 0.5) / nLeg - 0.5; // -0.5..0.5 across the leg
+      const top = lerp(thighY + 4, kneeY + 8, drape) + jitter(i, 3) * 8;
+      for (const sg of [1, -1]) {
+        const at = (yy, sh) => sg * (cAt(yy) + fx * legHalfAt(yy) * 1.4 * sh);
+        creases.push({
+          kind: 'fold',
+          strength: clamp(legExcess / 14, 0.35, 1) * (1 - 0.35 * drape),
+          pts: [{ x: at(top, 0.6), y: top }, { x: at(lerp(top, hemDraw, 0.5), 0.85), y: lerp(top, hemDraw, 0.5) }, { x: at(hemDraw, 1), y: hemDraw }],
+        });
       }
     }
 
@@ -677,8 +848,27 @@
     }
     metrics.push({ key: 'inseam', label: 'Inseam / length', body: m.inseam, garment: inseam, ease: inseam - m.inseam, status: lenStatus, note: lenNote });
 
+    const tightP = new Set(metrics.filter((mt) => mt.status === 'tight').map((mt) => mt.key));
+    if (tightP.has('waist')) creases.push(...strainLines(-wbHalf * 0.8, wbHalf * 0.8, wbY + 5.5, 2, -0.4));
+    if (tightP.has('hip')) {
+      // "smile" lines pulling towards the crotch
+      for (let i = 0; i < 3; i++) {
+        const yy = crotchG - 9 + i * 2.4;
+        const w = hipHalfG * (0.75 - i * 0.12);
+        creases.push({ kind: 'strain', strength: 1 - i * 0.2, pts: [{ x: -w, y: yy - 2.5 }, { x: 0, y: yy + 1.5 }, { x: w, y: yy - 2.5 }] });
+      }
+    }
+    for (const [key, yy] of [['thigh', thighY], ['knee', kneeY]]) {
+      if (!tightP.has(key)) continue;
+      const cc = cAt(yy);
+      const hw = legHalfAt(yy);
+      for (const sg of [1, -1]) creases.push(...strainLines(sg * (cc - hw * 0.8), sg * (cc + hw * 0.8), yy - 1, 2, 0.5));
+    }
+
     return {
       type: 'pants',
+      creases,
+      drape,
       bodyRuns,
       sleeves: [],
       details,
@@ -751,6 +941,7 @@
     POMS,
     BANDS,
     FIGURES,
+    DRAPE_PRESETS,
     INTENTS,
     STATUS_ORDER,
     STATUS_LABEL,

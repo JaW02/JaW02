@@ -94,6 +94,12 @@
           <input id="garmentStretch" type="number" min="0" max="100" step="1" />
         </label>
       </div>
+      <div class="drape">
+        <div class="drape-head">Fabric drape <span class="muted" id="drapeName"></span></div>
+        <div class="chips" id="drapePresets"></div>
+        <input type="range" id="garmentDrape" min="0" max="1" step="0.01" aria-label="Fabric drape from fluid to crisp" />
+        <div class="drape-ends"><span>◂ Fluid — falls into folds</span><span>Crisp — holds its shape ▸</span></div>
+      </div>
 
       <h3>Size</h3>
       <div class="chips" id="sizeChips"></div>

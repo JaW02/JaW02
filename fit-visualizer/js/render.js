@@ -83,7 +83,8 @@
     const fo = layer.fillOpacity == null ? 0.6 : layer.fillOpacity;
     const paths = part === 'body' ? [g.bodyRuns] : g.sleeves;
     if (!paths.length) return '';
-    return `<g opacity="${f(fo)}">${paths.map((r) => `<path d="${runsToPath(r)}" fill="${layer.fill}"/>`).join('')}</g>`;
+    const lit = layer.lit === false ? '' : ' filter="url(#gm3d)"';
+    return `<g opacity="${f(fo)}"><g${lit}>${paths.map((r) => `<path d="${runsToPath(r)}" fill="${layer.fill}"/>`).join('')}</g></g>`;
   }
 
   function garmentStroke(layer, part) {
@@ -105,6 +106,7 @@
         s += `<line x1="${f(dt.a.x)}" y1="${f(dt.a.y)}" x2="${f(dt.b.x)}" y2="${f(dt.b.y)}" stroke="${stroke}" stroke-width="${f(sw * 0.6)}" opacity="0.6"/>`;
       }
     }
+    if (layer.details !== false) s += creasesSvg(g.creases);
     if (layer.showLines) {
       for (const ln of g.lines) {
         const mt = g.metrics.find((m) => m.key === ln.key);
@@ -113,6 +115,24 @@
       }
     }
     return s;
+  }
+
+  /** Drape folds (shadow + highlight pair) and strain/drag lines. */
+  function creasesSvg(creases) {
+    if (!creases || !creases.length) return '';
+    let s = '<g class="creases" stroke-linecap="round" fill="none">';
+    for (const c of creases) {
+      const d = runsToPath([c.pts], false);
+      const k = c.strength == null ? 1 : c.strength;
+      if (c.kind === 'strain') {
+        s += `<path d="${d}" stroke="#000" stroke-opacity="${f(0.38 * k)}" stroke-width="0.32"/>`;
+        s += `<path d="${d}" stroke="#fff" stroke-opacity="${f(0.25 * k)}" stroke-width="0.25" transform="translate(0,0.45)"/>`;
+      } else {
+        s += `<path d="${d}" stroke="#000" stroke-opacity="${f(0.42 * k)}" stroke-width="0.75"/>`;
+        s += `<path d="${d}" stroke="#fff" stroke-opacity="${f(0.28 * k)}" stroke-width="0.5" transform="translate(0.7,0)"/>`;
+      }
+    }
+    return s + '</g>';
   }
 
   /**

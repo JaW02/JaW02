@@ -75,4 +75,27 @@ test('missing measurements are filled from height', () => {
   assert(B.m.chest > 80 && B.m.chest < 120);
 });
 
+test('drape changes the look but never the fit numbers', () => {
+  const B = E.buildBody(S.bodies[1]);
+  for (const base of S.garments) {
+    const fluid = E.buildGarment(B, { ...base, drape: 0.05 }, base.sizes[2]);
+    const crisp = E.buildGarment(B, { ...base, drape: 0.95 }, base.sizes[2]);
+    for (const m of fluid.metrics) {
+      const c = crisp.metrics.find((x) => x.key === m.key);
+      assert.strictEqual(m.status, c.status, base.name + ' ' + m.key);
+      assert.strictEqual(m.ease, c.ease, base.name + ' ' + m.key);
+    }
+    assert(fluid.wornRef <= crisp.wornRef + 1e-9, base.name + ': fluid should sit closer to the body');
+  }
+  // an oversized hoodie in a fluid fabric falls into folds
+  const hood = E.buildGarment(B, { ...S.garments[1], drape: 0.05 }, 'M');
+  assert(hood.creases.filter((c) => c.kind === 'fold').length >= 2);
+});
+
+test('too-tight areas get strain lines', () => {
+  const B = E.buildBody(S.bodies[2]); // Mens XL athletic in a tee XS
+  const g = E.buildGarment(B, S.garments[0], 'XS');
+  assert(g.creases.some((c) => c.kind === 'strain'));
+});
+
 console.log(`\n${n} tests passed`);

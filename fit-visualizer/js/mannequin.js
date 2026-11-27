@@ -30,6 +30,43 @@
   /** Shared <defs>: soft inner shadow for volume, and a gentle highlight. */
   function defs() {
     return `<defs>
+      <!-- 3D: the blurred silhouette is used as a height map and lit from the
+           upper left (diffuse + a soft specular sheen), then multiplied onto
+           the skin, so every limb reads as a rounded form. -->
+      <filter id="mq3d" x="-6%" y="-4%" width="112%" height="108%" color-interpolation-filters="sRGB">
+        <feGaussianBlur in="SourceAlpha" stdDeviation="2.3" result="h"/>
+        <feDiffuseLighting in="h" surfaceScale="5" diffuseConstant="1" lighting-color="#fff" result="d">
+          <feDistantLight azimuth="225" elevation="52"/>
+        </feDiffuseLighting>
+        <feComponentTransfer in="d" result="dt">
+          <feFuncR type="linear" slope="0.78" intercept="0.4"/><feFuncG type="linear" slope="0.78" intercept="0.4"/><feFuncB type="linear" slope="0.8" intercept="0.41"/>
+        </feComponentTransfer>
+        <feBlend in="SourceGraphic" in2="dt" mode="multiply" result="lit"/>
+        <feSpecularLighting in="h" surfaceScale="5" specularConstant="0.55" specularExponent="16" lighting-color="#fff" result="sp">
+          <feDistantLight azimuth="225" elevation="60"/>
+        </feSpecularLighting>
+        <feComposite in="lit" in2="sp" operator="arithmetic" k2="1" k3="0.22" result="lit2"/>
+        <feGaussianBlur in="SourceAlpha" stdDeviation="0.8" result="rb"/>
+        <feComposite in="SourceAlpha" in2="rb" operator="arithmetic" k2="1" k3="-1" result="rim"/>
+        <feFlood flood-color="#000" flood-opacity="0.3"/>
+        <feComposite in2="rim" operator="in" result="rimShade"/>
+        <feMerge><feMergeNode in="lit2"/><feMergeNode in="rimShade"/></feMerge>
+        <feComposite in2="SourceAlpha" operator="in"/>
+      </filter>
+      <!-- softer version for garments -->
+      <filter id="gm3d" x="-6%" y="-4%" width="112%" height="108%" color-interpolation-filters="sRGB">
+        <feGaussianBlur in="SourceAlpha" stdDeviation="3" result="h"/>
+        <feDiffuseLighting in="h" surfaceScale="4" diffuseConstant="1" lighting-color="#fff" result="d">
+          <feDistantLight azimuth="225" elevation="55"/>
+        </feDiffuseLighting>
+        <feComponentTransfer in="d" result="dt">
+          <feFuncR type="linear" slope="0.55" intercept="0.62"/><feFuncG type="linear" slope="0.55" intercept="0.62"/><feFuncB type="linear" slope="0.55" intercept="0.62"/>
+        </feComponentTransfer>
+        <feBlend in="SourceGraphic" in2="dt" mode="multiply"/>
+        <feComposite in2="SourceAlpha" operator="in"/>
+      </filter>
+      <filter id="mqBlur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="0.9"/></filter>
+      <radialGradient id="mqGround"><stop offset="0" stop-color="#000" stop-opacity="0.28"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
       <filter id="mqShade" x="-10%" y="-10%" width="120%" height="120%">
         <feGaussianBlur in="SourceAlpha" stdDeviation="1.4" result="blur"/>
         <feComposite in="SourceAlpha" in2="blur" operator="arithmetic" k2="1" k3="-1" result="rim"/>
@@ -278,10 +315,14 @@
     const hd = headShape(B);
     const outline = smooth(bodyOutline(B));
     const head = smooth(hd.pts);
-    let s = `<path d="${outline}" fill="${tone.skin}" filter="url(#mqShade)"/>`;
-    s += `<path d="${outline}" fill="url(#mqSheen)"/>`;
+    // floor shadow
+    const fw = B.legCenterAt(B.y.ankle) + B.legWidthAt(B.y.ankle) / 2 + 5;
+    let s = `<ellipse cx="0" cy="${f(B.H)}" rx="${f(fw)}" ry="2.2" fill="url(#mqGround)"/>`;
+    s += `<path d="${outline}" fill="${tone.skin}" filter="url(#mq3d)"/>`;
     s += detailLines(B);
-    s += `<path d="${head}" fill="${tone.skin}" filter="url(#mqShade)"/>`;
+    // the head casts a soft shadow on the neck
+    s += `<ellipse cx="0.4" cy="${f(B.y.chin + 0.6)}" rx="${f(B.neckHalf * 1.05)}" ry="1.5" fill="#000" fill-opacity="0.2" filter="url(#mqBlur)"/>`;
+    s += `<path d="${head}" fill="${tone.skin}" filter="url(#mq3d)"/>`;
     if (features) s += faceAndHair(B, tone);
     return s;
   }
@@ -292,7 +333,9 @@
     let s = '';
     for (const pts of [arm, mirror(arm)]) {
       const d = smooth(pts);
-      s += `<path d="${d}" fill="${tone.skin}" filter="url(#mqShade)"/>`;
+      // the arm casts a soft shadow onto the body beside it
+      s += `<path d="${d}" fill="#000" fill-opacity="0.2" transform="translate(0.7,0.5)" filter="url(#mqBlur)"/>`;
+      s += `<path d="${d}" fill="${tone.skin}" filter="url(#mq3d)"/>`;
     }
     // finger hints on the hand
     const L = B.armLength;

@@ -183,10 +183,10 @@
     s += '<g class="grid">';
     for (let h = 0; h <= maxH + 5; h += 10) {
       const yy = maxH - h;
-      s += `<line x1="${f(minX + 10)}" y1="${f(yy)}" x2="${f(maxX)}" y2="${f(yy)}" stroke="#e5e7eb" stroke-width="${h % 50 === 0 ? 0.25 : 0.12}"/>`;
-      s += `<text x="${f(minX + 9)}" y="${f(yy + 0.7)}" font-size="1.8" fill="#9ca3af" text-anchor="end">${esc(scene.fmtLen(h))}</text>`;
+      s += `<line x1="${f(minX + 10)}" y1="${f(yy)}" x2="${f(maxX)}" y2="${f(yy)}" stroke="#E2DCD1" stroke-width="${h % 50 === 0 ? 0.25 : 0.12}"/>`;
+      s += `<text x="${f(minX + 9)}" y="${f(yy + 0.7)}" font-size="1.8" fill="#A39890" text-anchor="end">${esc(scene.fmtLen(h))}</text>`;
     }
-    s += `<line x1="${f(minX + 10)}" y1="${f(maxH)}" x2="${f(maxX)}" y2="${f(maxH)}" stroke="#9ca3af" stroke-width="0.35"/>`;
+    s += `<line x1="${f(minX + 10)}" y1="${f(maxH)}" x2="${f(maxX)}" y2="${f(maxH)}" stroke="#A39890" stroke-width="0.35"/>`;
     s += '</g>';
 
     for (const fg of figs) {

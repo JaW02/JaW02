@@ -9,7 +9,7 @@
   const uid = (p) => p + '-' + Math.random().toString(36).slice(2, 9);
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  const SIZE_COLORS = ['#0f766e', '#2563eb', '#7c3aed', '#c026d3', '#e11d48', '#ea580c', '#ca8a04', '#65a30d', '#0891b2', '#475569'];
+  const SIZE_COLORS = ['#0f766e', '#2563eb', '#6B1E2A', '#7c3aed', '#c2410c', '#ca8a04', '#65a30d', '#0891b2', '#c026d3', '#475569'];
 
   // ------------------------------------------------------------------ state
   function defaultState() {

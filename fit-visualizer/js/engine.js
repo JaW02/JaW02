@@ -201,10 +201,19 @@
 
     // Arms hang in a slight A-pose; t = distance along the arm axis.
     const uaW = m.bicep / Math.PI;
-    const theta = (13 * Math.PI) / 180;
+    const S = { x: acrX - uaW * 0.25, y: y.acr + uaW * 0.25 };
+    // Arms hang at ~13°, opening out further on wider hips so the forearm
+    // clears the hip (and a garment's side seam) by a few centimetres.
+    const hipH = halfWidth(m.hip, F.kHip);
+    let theta = (13 * Math.PI) / 180;
+    for (let i = 0; i < 40; i++) {
+      const tHip = (y.hip - S.y) / Math.cos(theta);
+      const inner = S.x + Math.sin(theta) * tHip - ((m.bicep / Math.PI) * 0.45) * Math.cos(theta);
+      if (inner >= hipH + 4 || theta > (24 * Math.PI) / 180) break;
+      theta += Math.PI / 360;
+    }
     const d = { x: Math.sin(theta), y: Math.cos(theta) };
     const n = { x: Math.cos(theta), y: -Math.sin(theta) };
-    const S = { x: acrX - uaW * 0.25, y: y.acr + uaW * 0.25 };
     const L = m.arm;
     const hand = 0.108 * H;
     const wristW = m.wrist / Math.PI;
@@ -577,7 +586,8 @@
       inner.push(A);
       const runs = [outer, [outerEnd, innerEnd], inner, [A, { x: lerp(A.x, P.x, 0.3), y: lerp(P.y, A.y, 0.62) }, P]];
       sleeves.push(runs, runs.map((r) => r.map((p) => ({ x: -p.x, y: p.y }))));
-      sleeveInfo = { tP, tEnd, tB, tU, bicepC, openC };
+      const cTable = tEnd > tB + 0.5 ? [[tP, bicepC * 1.04], [tB, bicepC], [tEnd, openC]] : [[tP, bicepC * 1.04], [tEnd, Math.max(openC, bicepC * 0.98)]];
+      sleeveInfo = { tP, tEnd, tB, tU, bicepC, openC, wAt, circAt: (t) => interp(cTable, t) };
       // Sleeve longer than the arm bunches up above the cuff.
       const extra = tEnd - B.armLength;
       if (extra > 1) {
@@ -688,6 +698,8 @@
       lengthRef: length,
       wornLength: hemY - y.hps,
       levels: { gArmY, hemY, neckCY },
+      // shape data for the 3D view (same numbers as the 2D drawing and the fit maths)
+      g3d: { gCircAt, sideAt, gArmY, hemY, neckCY, neckDrop, neckHalfW: N.x, P, sleeve: sleeveInfo, drape },
     };
   }
 
@@ -881,6 +893,14 @@
       lengthRef: rise + inseam,
       wornLength: hemYG - wbY,
       levels: { wbY, crotchG, hemYG },
+      g3d: {
+        wbY, hipYG, crotchG, thighY, kneeY, hemYG, hemDraw, drape,
+        torsoCircAt: (yy) => interp([[wbY, waistC], [Math.max(hipYG, wbY + 0.1), hipC], [Math.max(crotchG, hipYG + 0.2), hipC]], yy),
+        torsoHalfAt: (yy) => interp([[wbY, wbHalf], [Math.max(hipYG, wbY + 0.1), hipHalfG], [Math.max(crotchG, hipYG + 0.2), Math.max(hipHalfG * 0.98, cAt(crotchG) + legHalfAt(thighY))]], yy),
+        legCircAt: (yy) => interp(legTable, yy),
+        legHalfAt,
+        legCenterAt: cAt,
+      },
     };
   }
 

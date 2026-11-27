@@ -339,7 +339,64 @@
     return scene;
   }
 
+  let viewer3dReady = null;
+  function render3d() {
+    const V = window.FitViewer3D;
+    if (viewer3dReady === null) {
+      viewer3dReady = !!(V && V.init($('stage3d'), {
+        onColour: (hex) => {
+          garment().color = hex;
+          save();
+          render3d();
+        },
+        onToggleFit: (on) => {
+          state.fit3d = on;
+          save();
+          render3d();
+        },
+      }));
+    }
+    if (!viewer3dReady) return;
+    V.onShow();
+    const b = body();
+    const B = E.buildBody(b);
+    const g = garment();
+    const showGarment = state.display !== 'none';
+    const geom = showGarment ? E.buildGarment(B, g, state.size) : null;
+    const photo = geom && ['photo', 'both'].includes(state.display) ? photoLayer(B, g, geom) : null;
+    const tones = window.FitMannequin.TONES;
+    V.update({
+      B,
+      tone: tones[(b.look && b.look.tone) || 'light'] || tones.light,
+      look: b.look,
+      geom,
+      photo,
+      colour: g.color || '#5B4F4B',
+      fit: !!state.fit3d,
+      statusColor: R.STATUS_COLOR,
+    });
+  }
+
+  let pending3d = null;
   function renderStage() {
+    const is3d = state.view === '3d';
+    $('stage').hidden = is3d;
+    $('stage3d').hidden = !is3d;
+    if (is3d) {
+      // coalesce rapid changes (typing, sliders) into one 3D rebuild
+      clearTimeout(pending3d);
+      pending3d = setTimeout(() => {
+        try {
+          render3d();
+        } catch (e) {
+          console.error(e);
+          toast('3D view error: ' + e.message, 5000);
+        }
+      }, 40);
+      renderReport();
+      renderSizeChips();
+      return;
+    }
     try {
       const scene = buildScene();
       $('stage').innerHTML = R.renderScene(scene);
@@ -364,7 +421,7 @@
   function renderReport() {
     const g = garment();
     let h = '';
-    if (state.view === 'single') {
+    if (state.view === 'single' || state.view === '3d') {
       const b = body();
       const B = E.buildBody(b);
       const geom = E.buildGarment(B, g, state.size);
@@ -1054,6 +1111,11 @@
   }
 
   async function downloadPng() {
+    if (state.view === '3d') {
+      if (!window.FitViewer3D) return;
+      window.FitViewer3D.toBlob((b) => b && download(`fit_${garment().name}_${state.size}_3d.png`.replace(/[^\w.-]+/g, '_'), b));
+      return;
+    }
     const svg = $('stage').querySelector('svg');
     if (!svg) return;
     const vb = svg.viewBox.baseVal;

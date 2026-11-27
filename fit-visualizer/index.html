@@ -13,6 +13,7 @@
       <button data-view="single" class="active">Single fit</button>
       <button data-view="compare">Compare sizes</button>
       <button data-view="lineup">Body line-up</button>
+      <button data-view="3d">3D</button>
     </nav>
     <div class="toolbar">
       <label class="inline">Units
@@ -64,6 +65,7 @@
     <!-- STAGE -->
     <section class="center">
       <div class="stage" id="stage"></div>
+      <div class="stage stage3d" id="stage3d" hidden></div>
       <div class="legend-bar" id="statusLegend"></div>
       <div class="report" id="report"></div>
     </section>
@@ -163,11 +165,14 @@
 
   <div id="toast" class="toast" hidden></div>
 
+  <script src="vendor/three.min.js"></script>
   <script src="js/engine.js"></script>
   <script src="js/samples.js"></script>
   <script src="js/render.js"></script>
   <script src="js/mannequin.js"></script>
   <script src="js/spec-io.js"></script>
+  <script src="js/model3d.js"></script>
+  <script src="js/viewer3d.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

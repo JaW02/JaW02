@@ -52,6 +52,7 @@
       intent: 'regular',
       stretch: 5,
       drape: 0.35,
+      color: '#6B1E2A',
       sizes: TOP_SIZES,
       spec: {
         length: row(TOP_SIZES, [66, 68, 70, 72, 74, 76]),
@@ -75,6 +76,7 @@
       intent: 'oversized',
       stretch: 0,
       drape: 0.6,
+      color: '#4A5240',
       sizes: HOODIE_SIZES,
       spec: {
         length: row(HOODIE_SIZES, [68, 70, 72, 74, 76]),
@@ -98,6 +100,7 @@
       intent: 'regular',
       stretch: 2,
       drape: 0.6,
+      color: '#2E3440',
       sizes: PANTS_SIZES,
       spec: {
         waist: row(PANTS_SIZES, [36.5, 39, 42, 45, 48]),

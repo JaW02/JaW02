@@ -20,6 +20,7 @@ up or share it with the team.
 | **Where things land** | Hem position (cropped, mid-hip, low hip, tunic…), sleeve length (short, elbow, ¾, wrist, covers hand), rise (high, mid, low), trouser length (cropped, ankle, break, stacks). |
 | **Size recommendation** | ★ marks the best size for each body for the garment's *intended fit* (slim / regular / relaxed / oversized). |
 | **Views** | **Single fit**: one size on one body, with labelled fit lines. **Compare sizes**: every size overlaid on one body, plus a colour-coded ease matrix. **Body line-up**: one size on every body profile side by side. |
+| **3D view** | Rotatable 3D model (drag to rotate, scroll or pinch to zoom, Front / ¾ / Side / Back buttons, auto-rotate). The body is built from the measured cross-sections, so its circumferences equal the body measurements. Garments are built from the spec and the drape setting: fabric rests on the shoulders, falls from the bust and seat, and fluid fabric forms folds that deepen towards the hem. Includes a fit-colour overlay, a garment colour picker, the calibrated flat-lay photo projected onto the front, soft shadows and fabric sheen. Works on phones. |
 | **Garment photo** | Upload a flat-lay photo of the real sample, click two points with a known measurement (pit-to-pit), and the centre point at HPS / waistband. The photo is then shown on the body at true scale and graded to the other sizes. A built-in background remover clears plain backdrops. |
 | **Model photo** | Upload a front-facing full-length photo, click the top of the head and the floor, and it's scaled to that body's height. Garments then draw on top, giving a simple virtual try-on. |
 | **Output** | PNG of the current view (to send to a factory or for line reviews), CSV export of the grading, JSON export of everything. |
@@ -55,6 +56,7 @@ selected at the top.
   flagged as tight.
 - The ease bands that decide fitted / regular / relaxed are in `BANDS` in
   `js/engine.js`. Tune them to your own block standards.
+- The 3D view uses rule-based drape, not physics: folds look natural rather than physically exact, there's no movement or posing, and the photo is projected onto the front only.
 - This is a fit-and-grading aid, not a cloth simulation. It doesn't model
   true cloth physics: drape is an approximation from the drape setting, with no fabric weight simulation, back view or poses. For photo-real try-on, the next step
   would be to feed these measurements and photos into a 3D tool (CLO3D /
@@ -76,8 +78,11 @@ styles.css
 js/engine.js      body model, garment placement, fit analysis (no DOM; unit-tested)
 js/render.js      SVG drawing
 js/mannequin.js   human-like figure drawing (visual only, doesn't affect fit maths)
+js/model3d.js     3D body and garment geometry (plain maths; unit-tested)
+js/viewer3d.js    3D scene, lighting, materials and controls (three.js)
+vendor/           three.js r158 (MIT licence, see three.LICENSE), bundled so the tool works offline
 js/spec-io.js     CSV / pasted spec parsing
 js/samples.js     sample bodies and garments
 js/app.js         UI, state, photos, calibration
-test/             node test/engine.test.js && node test/spec-io.test.js
+test/             node test/engine.test.js && node test/spec-io.test.js && node test/model3d.test.js
 ```

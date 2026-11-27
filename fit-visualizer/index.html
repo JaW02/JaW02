@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Fit Visualiser</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Fit Visualiser <span class="muted">— grade, fit &amp; try on</span></div>
+    <nav class="tabs" id="viewTabs">
+      <button data-view="single" class="active">Single fit</button>
+      <button data-view="compare">Compare sizes</button>
+      <button data-view="lineup">Body line-up</button>
+    </nav>
+    <div class="toolbar">
+      <label class="inline">Units
+        <select id="units"><option value="cm">cm</option><option value="in">inches</option></select>
+      </label>
+      <label class="inline">Show
+        <select id="display">
+          <option value="vector">Measurements</option>
+          <option value="photo">Garment photo</option>
+          <option value="both">Both</option>
+        </select>
+      </label>
+      <label class="inline"><input type="checkbox" id="showLabels" checked /> Labels</label>
+      <button id="btnPng" title="Download the current view as PNG">PNG</button>
+      <button id="btnExport" title="Save all bodies, garments and photos to a file">Export</button>
+      <button id="btnImport" title="Load a previously exported file">Import</button>
+      <input type="file" id="importFile" accept=".json,application/json" hidden />
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- BODY PANEL -->
+    <aside class="panel" id="bodyPanel">
+      <h2>Body</h2>
+      <div class="row">
+        <select id="bodySelect" class="grow"></select>
+      </div>
+      <div class="row btns">
+        <button id="bodyNew">New</button>
+        <button id="bodyDup">Duplicate</button>
+        <button id="bodyDel" class="danger">Delete</button>
+      </div>
+      <label>Name <input id="bodyName" type="text" /></label>
+      <label>Proportions
+        <select id="bodyFigure"></select>
+      </label>
+      <div class="fields" id="bodyFields"></div>
+      <p class="hint">Measure the body, not the garment. Shoulder = acromion to acromion across the back; arm = shoulder point to wrist bone. Blank fields are estimated from height.</p>
+
+      <h3>Model photo <span class="muted">(optional try-on)</span></h3>
+      <div id="modelPhotoBox"></div>
+    </aside>
+
+    <!-- STAGE -->
+    <section class="center">
+      <div class="stage" id="stage"></div>
+      <div class="legend-bar" id="statusLegend"></div>
+      <div class="report" id="report"></div>
+    </section>
+
+    <!-- GARMENT PANEL -->
+    <aside class="panel wide" id="garmentPanel">
+      <h2>Garment</h2>
+      <div class="row">
+        <select id="garmentSelect" class="grow"></select>
+      </div>
+      <div class="row btns">
+        <button id="garmentNewTop">+ Top</button>
+        <button id="garmentNewPants">+ Bottoms</button>
+        <button id="garmentDup">Duplicate</button>
+        <button id="garmentDel" class="danger">Delete</button>
+      </div>
+      <label>Name <input id="garmentName" type="text" /></label>
+      <div class="grid2">
+        <label>Intended fit
+          <select id="garmentIntent">
+            <option value="slim">Slim / fitted</option>
+            <option value="regular">Regular</option>
+            <option value="relaxed">Relaxed</option>
+            <option value="oversized">Oversized</option>
+          </select>
+        </label>
+        <label>Fabric stretch %
+          <input id="garmentStretch" type="number" min="0" max="100" step="1" />
+        </label>
+      </div>
+
+      <h3>Size</h3>
+      <div class="chips" id="sizeChips"></div>
+
+      <h3>Grading / spec sheet <span class="muted" id="specUnits"></span></h3>
+      <div class="spec-wrap"><table class="spec" id="specTable"></table></div>
+      <div class="row btns">
+        <button id="sizeAdd">+ Size</button>
+        <button id="csvImport">Import CSV</button>
+        <button id="csvPaste">Paste from sheet</button>
+        <button id="csvExport">Export CSV</button>
+        <input type="file" id="csvFile" accept=".csv,.tsv,.txt" hidden />
+      </div>
+      <p class="hint">"½" rows are flat (laid-flat) widths, as on a normal spec sheet. Leave optional rows blank if you don't measure them.</p>
+
+      <h3>Garment photo <span class="muted">(flat lay)</span></h3>
+      <div id="garmentPhotoBox"></div>
+    </aside>
+  </main>
+
+  <!-- Calibration dialog -->
+  <dialog id="calib">
+    <form method="dialog" class="calib-inner">
+      <div class="calib-head">
+        <strong id="calibTitle">Calibrate</strong>
+        <span id="calibStep" class="muted"></span>
+      </div>
+      <div class="calib-canvas-wrap"><canvas id="calibCanvas"></canvas></div>
+      <div class="calib-extra" id="calibExtra"></div>
+      <div class="row btns end">
+        <button type="button" id="calibUndo">Undo point</button>
+        <button value="cancel">Cancel</button>
+        <button type="button" id="calibDone" class="primary" disabled>Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Paste dialog -->
+  <dialog id="pasteDlg">
+    <form method="dialog" class="paste-inner">
+      <strong>Paste spec sheet</strong>
+      <p class="hint">Copy the grading table from Excel / Google Sheets: first row = size names, first column = point of measure. Rows are matched by name (e.g. "Chest ½", "Body length", "Sleeve length"). Values in the units selected above.</p>
+      <textarea id="pasteText" rows="10" placeholder="POM&#9;S&#9;M&#9;L&#10;Body length&#9;68&#9;70&#9;72&#10;Chest 1/2&#9;50&#9;53&#9;56"></textarea>
+      <div class="row btns end">
+        <button value="cancel">Cancel</button>
+        <button value="ok" class="primary">Import</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="js/engine.js"></script>
+  <script src="js/samples.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/spec-io.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -259,9 +259,9 @@
         geom,
         vector: showVec,
         photo,
-        fill: '#475569',
+        fill: '#5B4F4B',
         fillOpacity: photo ? 0.15 : 0.62,
-        stroke: '#0f172a',
+        stroke: '#2A2220',
         showLines: showVec,
       },
     };

@@ -3,13 +3,15 @@
   'use strict';
 
   const STATUS_COLOR = {
-    tight: '#d64545',
-    snug: '#e0962f',
-    regular: '#2f9e63',
-    relaxed: '#3a82c9',
-    oversized: '#8a5cd6',
-    info: '#6b7280',
-    warn: '#e0962f',
+    // Earthy palette to sit with the brand burgundy (#6B1E2A) on cream.
+    // "Too tight" is a brighter brick so it never reads as the brand accent.
+    tight: '#A3342B',
+    snug: '#9A5B22',
+    regular: '#4C6A43',
+    relaxed: '#3A6272',
+    oversized: '#4B3A5E',
+    info: '#7A706A',
+    warn: '#9A5B22',
   };
 
   const f = (v) => (Math.round(v * 100) / 100).toString();

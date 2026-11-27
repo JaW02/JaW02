@@ -8,7 +8,7 @@
   --accent-2: #6B1E2A;
   --accent-tint: #F4E9EA;
   --accent-hover: #551721;
-  --danger: #c2410c;
+  --danger: #A3342B;
   --radius: 8px;
   font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
   font-size: 14px;
@@ -115,8 +115,8 @@ table.spec .opt { color: var(--muted); font-size: 10px; }
 
 .photo-box { border: 1px dashed var(--line); border-radius: 6px; padding: 8px; }
 .photo-box img.thumb { max-width: 100%; max-height: 140px; display: block; margin: 0 auto 6px; background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0 / 12px 12px; }
-.photo-box .ok { color: #2f9e63; font-size: 12px; }
-.photo-box .warn { color: #c2410c; font-size: 12px; }
+.photo-box .ok { color: #4C6A43; font-size: 12px; }
+.photo-box .warn { color: #A3342B; font-size: 12px; }
 
 dialog { border: 0; border-radius: 10px; padding: 0; max-width: min(96vw, 1100px); box-shadow: 0 10px 40px rgba(0,0,0,.25); }
 dialog::backdrop { background: rgba(0,0,0,.45); }

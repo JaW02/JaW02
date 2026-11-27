@@ -71,6 +71,17 @@
   const fmtEase = (cm) => (cm == null ? '' : `${cm >= 0 ? '+' : '−'}${round(Math.abs(cm) / factor(), 1)}${unit()}`);
   const fmtRuler = (cm) => (isIn() ? `${Math.round(cm / 2.54)}"` : `${cm}`);
 
+  /** In-page confirm (native confirm() is blocked in sandboxed frames). */
+  function askConfirm(message) {
+    return new Promise((resolve) => {
+      const dlg = $('confirmDlg');
+      $('confirmText').textContent = message;
+      dlg.returnValue = '';
+      dlg.onclose = () => resolve(dlg.returnValue === 'ok');
+      dlg.showModal();
+    });
+  }
+
   // ------------------------------------------------------------------ toast
   let toastTimer;
   function toast(msg, ms = 3000) {
@@ -674,9 +685,9 @@
       renderBodyPanel();
       renderStage();
     };
-    $('bodyDel').onclick = () => {
+    $('bodyDel').onclick = async () => {
       if (state.bodies.length <= 1) return toast('Keep at least one body');
-      if (!confirm(`Delete body "${body().name}"?`)) return;
+      if (!(await askConfirm(`Delete body "${body().name}"?`))) return;
       state.bodies = state.bodies.filter((b) => b.id !== state.bodyId);
       state.bodyId = state.bodies[0].id;
       save();
@@ -771,9 +782,9 @@
       renderGarmentPanel();
       renderStage();
     };
-    $('garmentDel').onclick = () => {
+    $('garmentDel').onclick = async () => {
       if (state.garments.length <= 1) return toast('Keep at least one garment');
-      if (!confirm(`Delete garment "${garment().name}"?`)) return;
+      if (!(await askConfirm(`Delete garment "${garment().name}"?`))) return;
       state.garments = state.garments.filter((g) => g.id !== state.garmentId);
       state.garmentId = state.garments[0].id;
       save();
@@ -838,13 +849,13 @@
       renderGarmentPanel();
       renderStage();
     });
-    $('specTable').addEventListener('click', (e) => {
+    $('specTable').addEventListener('click', async (e) => {
       const i = e.target.dataset.sizeDel;
       if (i == null) return;
       const g = garment();
       if (g.sizes.length <= 1) return toast('Keep at least one size');
       const s = g.sizes[+i];
-      if (!confirm(`Remove size ${s}?`)) return;
+      if (!(await askConfirm(`Remove size ${s}?`))) return;
       g.sizes.splice(+i, 1);
       for (const k of Object.keys(g.spec)) delete g.spec[k][s];
       save();
@@ -961,12 +972,12 @@
     $('btnPng').onclick = downloadPng;
   }
 
-  function importSpecText(text) {
+  async function importSpecText(text) {
     const g = garment();
     try {
       const r = IO.parseSpec(text, g.type, factor());
       if (!r.matched.length) throw new Error('No rows matched a known point of measure.');
-      if (!confirm(`Replace the grading of "${g.name}" with ${r.sizes.length} sizes (${r.sizes.join(', ')}) and ${r.matched.length} measurements?${r.unmatched.length ? `\n\nIgnored rows: ${r.unmatched.join(', ')}` : ''}`)) return;
+      if (!(await askConfirm(`Replace the grading of "${g.name}" with ${r.sizes.length} sizes (${r.sizes.join(', ')}) and ${r.matched.length} measurements?${r.unmatched.length ? `\n\nIgnored rows: ${r.unmatched.join(', ')}` : ''}`))) return;
       g.sizes = r.sizes;
       g.spec = {};
       for (const p of E.POMS[g.type]) {

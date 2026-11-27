@@ -13,6 +13,7 @@ up or share it with the team.
 | | |
 |---|---|
 | **Body profiles** | Height, chest/bust, waist, hip, shoulder, neck, arm, upper arm, wrist, inseam, thigh, knee, calf, ankle. Blank fields are estimated from height. Womenswear and menswear proportion blocks. |
+| **Mannequin** | Human-like figure drawn from the measurements: muscle contours, hands, feet, head with optional face and hair, and volume shading. Choose a skin tone per body, or a matte white or stone grey mannequin finish. **Show → Body only** hides the garment. |
 | **Garment grading** | Tops (tees, shirts, hoodies, jackets, dresses-as-long-tops) and bottoms (trousers, jeans, shorts). Enter or paste your spec sheet (½ = flat width). Add, rename or remove sizes; "+ Size" continues the last grade step. |
 | **Fit analysis** | Ease (garment circumference − body circumference) at chest, waist, hem, shoulder, armhole, bicep, sleeve opening, waistband, hip, thigh, knee, leg opening. Each is rated *too tight → fitted → regular → relaxed → oversized*. Fabric stretch % is taken into account. |
 | **Where things land** | Hem position (cropped, mid-hip, low hip, tunic…), sleeve length (short, elbow, ¾, wrist, covers hand), rise (high, mid, low), trouser length (cropped, ankle, break, stacks). |
@@ -73,6 +74,7 @@ index.html        page layout
 styles.css
 js/engine.js      body model, garment placement, fit analysis (no DOM; unit-tested)
 js/render.js      SVG drawing
+js/mannequin.js   human-like figure drawing (visual only, doesn't affect fit maths)
 js/spec-io.js     CSV / pasted spec parsing
 js/samples.js     sample bodies and garments
 js/app.js         UI, state, photos, calibration

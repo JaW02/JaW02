@@ -57,12 +57,14 @@
   const SKIN = '#e9d3c0';
   const SKIN_LINE = '#b99780';
 
-  function torsoSvg(B) {
+  function torsoSvg(B, look) {
+    if (root.FitMannequin) return root.FitMannequin.torsoSvg(B, look);
     const h = B.head;
     return `<path d="${closedSmooth(B.outline)}" fill="${SKIN}" stroke="${SKIN_LINE}" stroke-width="0.25"/>
       <ellipse cx="${f(h.cx)}" cy="${f(h.cy)}" rx="${f(h.rx)}" ry="${f(h.ry)}" fill="${SKIN}" stroke="${SKIN_LINE}" stroke-width="0.25"/>`;
   }
-  function armsSvg(B) {
+  function armsSvg(B, look) {
+    if (root.FitMannequin) return root.FitMannequin.armsSvg(B, look);
     const armR = closedSmooth(B.arm);
     const armL = closedSmooth(B.arm.map((p) => ({ x: -p.x, y: p.y })));
     return `<path d="${armR}" fill="${SKIN}" stroke="${SKIN_LINE}" stroke-width="0.25"/><path d="${armL}" fill="${SKIN}" stroke="${SKIN_LINE}" stroke-width="0.25"/>`;
@@ -122,7 +124,7 @@
     const bo = fg.bodyOpacity == null ? 1 : fg.bodyOpacity;
     let s = '';
     if (fg.modelPhoto) s += imageSvg(fg.modelPhoto);
-    if (bo > 0) s += `<g opacity="${f(bo)}">${torsoSvg(fg.B)}${armsSvg(fg.B)}</g>`;
+    if (bo > 0) s += `<g opacity="${f(bo)}">${torsoSvg(fg.B, fg.look)}${armsSvg(fg.B, fg.look)}</g>`;
     for (const l of photos) s += imageSvg(l.photo);
     for (const l of vec) s += garmentFill(l, 'body') + garmentStroke(l, 'body');
     for (const l of vec) s += garmentFill(l, 'sleeves') + garmentStroke(l, 'sleeves');
@@ -169,12 +171,13 @@
   function renderScene(scene) {
     const figs = scene.figures;
     const maxH = Math.max(...figs.map((fg) => fg.B.H));
-    const labelRoom = scene.showLabels ? 50 : 8;
+    const labelRoom = scene.showLabels && figs.some((fg) => fg.labels) ? 50 : 8;
     const minX = Math.min(...figs.map((fg) => fg.x)) - 62;
     const maxX = Math.max(...figs.map((fg) => fg.x)) + 48 + labelRoom;
     const top = -8;
     const bottom = maxH + (figs.length > 1 ? 12 : 8);
     let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${f(minX)} ${f(top)} ${f(maxX - minX)} ${f(bottom - top)}" font-family="Inter, system-ui, sans-serif">`;
+    if (root.FitMannequin) s += root.FitMannequin.defs();
 
     // grid & ruler (height above the floor)
     s += '<g class="grid">';

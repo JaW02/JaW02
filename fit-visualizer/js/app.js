@@ -100,6 +100,12 @@
     $('bodyFigure').innerHTML = Object.entries(E.FIGURES)
       .map(([k, v]) => `<option value="${k}"${k === b.figure ? ' selected' : ''}>${v.label}</option>`)
       .join('');
+    const look = b.look || {};
+    $('bodyTone').innerHTML = Object.entries(window.FitMannequin.TONES)
+      .map(([k, v]) => `<option value="${k}"${k === (look.tone || 'light') ? ' selected' : ''}>${v.label}</option>`)
+      .join('');
+    $('bodyFeatures').checked = look.features !== false;
+    $('bodyFeatures').disabled = !(window.FitMannequin.TONES[look.tone] || window.FitMannequin.TONES.light).human;
     const est = E.completeMeasurements(b.m, b.figure);
     $('bodyFields').innerHTML = E.BODY_FIELDS.map(
       (f) => `<label>${f.label} (${unit()})
@@ -278,7 +284,7 @@
           sub: tight.length ? `Too tight: ${tight.join(', ')} · best ${rec}` : `Best size: ${rec}${rec === state.size ? ' ✓' : ''}`,
           subColor: tight.length ? R.STATUS_COLOR.tight : '#4b5563',
           modelPhoto: modelPhoto(b, B),
-          bodyOpacity: bodyOpacity(b),
+          bodyOpacity: bodyOpacity(b), look: b.look,
           layers: [layer],
           labels: null, // too small to read side by side — numbers are in the table
         });
@@ -303,12 +309,19 @@
       }
       const selLayer = layers.find((l) => l.order === 1);
       if (selLayer) selLayer.showLines = true;
-      scene.figures.push({ x: 0, B, modelPhoto: modelPhoto(b, B), bodyOpacity: bodyOpacity(b), layers, labels: selGeom.metrics });
+      scene.figures.push({ x: 0, B, modelPhoto: modelPhoto(b, B), bodyOpacity: bodyOpacity(b), look: b.look, layers, labels: selGeom.metrics });
     } else {
       const b = body();
       const B = E.buildBody(b);
       const { geom, layer } = primaryLayer(B, g, state.size);
-      scene.figures.push({ x: 0, B, modelPhoto: modelPhoto(b, B), bodyOpacity: bodyOpacity(b), layers: [layer], labels: geom.metrics });
+      scene.figures.push({ x: 0, B, modelPhoto: modelPhoto(b, B), bodyOpacity: bodyOpacity(b), look: b.look, layers: [layer], labels: geom.metrics });
+    }
+    if (state.display === 'none') {
+      for (const fg of scene.figures) {
+        fg.layers = [];
+        fg.labels = null;
+      }
+      scene.legend = [];
     }
     return scene;
   }
@@ -629,7 +642,7 @@
     $('display').onchange = (e) => {
       state.display = e.target.value;
       const g = garment();
-      if (state.display !== 'vector' && !(g.photo && g.photo.anchor)) toast('This garment has no calibrated photo yet — add one in the Garment panel.');
+      if (['photo', 'both'].includes(state.display) && !(g.photo && g.photo.anchor)) toast('This garment has no calibrated photo yet — add one in the Garment panel.');
       save();
       renderStage();
     };
@@ -652,6 +665,17 @@
       renderStage();
     };
     $('bodyName').onchange = () => renderBodyPanel();
+    $('bodyTone').onchange = (e) => {
+      body().look = Object.assign({}, body().look, { tone: e.target.value });
+      save();
+      renderBodyPanel();
+      renderStage();
+    };
+    $('bodyFeatures').onchange = (e) => {
+      body().look = Object.assign({}, body().look, { features: e.target.checked });
+      save();
+      renderStage();
+    };
     $('bodyFigure').onchange = (e) => {
       body().figure = e.target.value;
       save();

@@ -23,6 +23,7 @@
           <option value="vector">Measurements</option>
           <option value="photo">Garment photo</option>
           <option value="both">Both</option>
+          <option value="none">Body only</option>
         </select>
       </label>
       <label class="inline"><input type="checkbox" id="showLabels" checked /> Labels</label>
@@ -49,6 +50,10 @@
       <label>Proportions
         <select id="bodyFigure"></select>
       </label>
+      <label>Skin tone / finish
+        <select id="bodyTone"></select>
+      </label>
+      <label class="inline" style="margin:4px 0 8px"><input type="checkbox" id="bodyFeatures" /> Show face &amp; hair</label>
       <div class="fields" id="bodyFields"></div>
       <p class="hint">Measure the body, not the garment. Shoulder = acromion to acromion across the back; arm = shoulder point to wrist bone. Blank fields are estimated from height.</p>
 
@@ -155,6 +160,7 @@
   <script src="js/engine.js"></script>
   <script src="js/samples.js"></script>
   <script src="js/render.js"></script>
+  <script src="js/mannequin.js"></script>
   <script src="js/spec-io.js"></script>
   <script src="js/app.js"></script>
 </body>
